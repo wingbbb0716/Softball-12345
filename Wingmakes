@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1565c0" />
+  <title>ソフトボール個人打撃成績トラッカー</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --text: #16202a;
+      --muted: #5c6b7a;
+      --primary: #1565c0;
+      --primary-ink: #ffffff;
+      --accent: #00897b;
+      --warn: #ef6c00;
+      --danger: #c62828;
+      --border: #dce3ea;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(22, 32, 42, 0.06);
+      --nav-h: 68px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+    }
+
+    header.app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, #0d47a1, #1565c0);
+      color: #fff;
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(13, 71, 161, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header.app-header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    header.app-header p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+    .ver-pill {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(21, 101, 192, 0.25);
+      border-color: var(--primary);
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .res-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .res-btn.active {
+      border-color: var(--primary);
+      background: #e3f2fd;
+      color: #0d47a1;
+    }
+    .res-btn.hr.active {
+      border-color: var(--warn);
+      background: #fff3e0;
+      color: #e65100;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-ink); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #ffebee; color: var(--danger); border: 1px solid #ffcdd2; }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .w-full { width: 100%; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .kpi .k-label { font-size: 11px; color: var(--muted); }
+    .kpi .k-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+    .kpi .k-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 8px 7px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-main { background: #e3f2fd; color: #0d47a1; }
+    .badge-guest { background: #fff3e0; color: #e65100; }
+    .badge-bulk { background: #ede7f6; color: #4527a0; }
+    .badge-none { background: #eceff1; color: #546e7a; }
+
+    .pa-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fafbfd;
+    }
+    .pa-main { font-size: 14px; font-weight: 700; }
+    .pa-sub { font-size: 12px; color: var(--muted); }
+
+    .warn-box {
+      background: #fff8e1;
+      color: #6d4c41;
+      border: 1px solid #ffe082;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+      transform: translateX(-50%) translateY(16px);
+      background: #16202a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    nav.bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      z-index: 30;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); background: #f0f6ff; }
+    .nav-icon { font-size: 17px; line-height: 1; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 540px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>🥎 ソフトボール個人打撃成績トラッカー</h1>
+      <p>端末内自動保存・年度別主所属／助っ人判定・一括登録対応</p>
+    </div>
+    <span class="ver-pill" id="header-version">v1.0.0</span>
+  </header>
+
+  <main>
+    <!-- 1. 試合入力タブ -->
+    <section id="tab-input" class="tab-panel">
+      <div class="card">
+        <div class="card-title">試合情報</div>
+        <div class="grid-2">
+          <div>
+            <label for="game-date">日付</label>
+            <input type="date" id="game-date" />
+          </div>
+          <div>
+            <label for="game-my-team">自チーム（所属）</label>
+            <input type="text" id="game-my-team" list="team-datalist" placeholder="例: 鹿児島サンダース" />
+          </div>
+          <div>
+            <label for="game-opponent">対戦相手</label>
+            <input type="text" id="game-opponent" list="opponent-datalist" placeholder="例: 桜島クラブ" />
+          </div>
+          <div>
+            <label for="game-venue">球場・大会名</label>
+            <input type="text" id="game-venue" placeholder="例: 鴨池市民球場" />
+          </div>
+        </div>
+        <div id="input-role-preview" style="margin-top:8px; font-size:12px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="pa-heading">第1打席を入力</span>
+          <span id="draft-count-badge" class="badge badge-main">登録済: 0打席</span>
+        </div>
+        <div class="result-grid" id="result-buttons"></div>
+
+        <div class="grid-3" style="margin-top:12px;">
+          <div>
+            <label for="pa-rbi">打点</label>
+            <input type="number" id="pa-rbi" min="0" value="0" />
+          </div>
+          <div>
+            <label for="pa-sb">盗塁</label>
+            <input type="number" id="pa-sb" min="0" value="0" />
+          </div>
+          <div>
+            <label for="pa-run">得点</label>
+            <select id="pa-run">
+              <option value="0">なし</option>
+              <option value="1">あり（+1）</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label for="pa-memo">メモ（任意）</label>
+          <input type="text" id="pa-memo" placeholder="例: 初球ストレート、外角変化球" />
+        </div>
+        <button class="btn btn-accent w-full" style="margin-top:12px;" id="btn-add-pa">
+          ＋ この打席を追加
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">入力中の打席一覧</div>
+        <div id="draft-pa-list"></div>
+        <button class="btn btn-primary w-full" style="margin-top:8px;" id="btn-save-game">
+          この試合を保存（0打席）
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 過年度一括入力タブ -->
+    <section id="tab-bulk" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-title">過年度成績の一括入力</div>
+        <p class="pa-sub" style="margin:0 0 12px;">
+          過去のシーズンや大会の合計成績をまとめて登録できます。通算・年度別・所属チーム別・助っ人判定に自動で反映されます。
+        </p>
+        <div class="grid-2">
+          <div>
+            <label for="bulk-year">対象年度（西暦）</label>
+            <input type="number" id="bulk-year" min="1990" max="2099" value="2025" />
+          </div>
+          <div>
+            <label for="bulk-team">自チーム（所属）</label>
+            <input type="text" id="bulk-team" list="team-datalist" placeholder="例: 鹿児島サンダース" />
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label for="bulk-memo">ラベル・メモ（大会名や補足）</label>
+          <input type="text" id="bulk-memo" placeholder="例: 2025年度 リーグ戦通算" />
+        </div>
+
+        <div class="grid-4" style="margin-top:12px;">
+          <div><label for="b-ab">打数</label><input type="number" id="b-ab" min="0" value="0" /></div>
+          <div><label for="b-1b">単打</label><input type="number" id="b-1b" min="0" value="0" /></div>
+          <div><label for="b-2b">二塁打</label><input type="number" id="b-2b" min="0" value="0" /></div>
+          <div><label for="b-3b">三塁打</label><input type="number" id="b-3b" min="0" value="0" /></div>
+          <div><label for="b-hr-fence">本塁打（柵越）</label><input type="number" id="b-hr-fence" min="0" value="0" /></div>
+          <div><label for="b-hr-ip">本塁打（走本）</label><input type="number" id="b-hr-ip" min="0" value="0" /></div>
+          <div><label for="b-bb">四球</label><input type="number" id="b-bb" min="0" value="0" /></div>
+          <div><label for="b-hbp">死球</label><input type="number" id="b-hbp" min="0" value="0" /></div>
+          <div><label for="b-so">三振</label><input type="number" id="b-so" min="0" value="0" /></div>
+          <div><label for="b-sh">犠打</label><input type="number" id="b-sh" min="0" value="0" /></div>
+          <div><label for="b-sf">犠飛</label><input type="number" id="b-sf" min="0" value="0" /></div>
+          <div><label for="b-err">失策出塁</label><input type="number" id="b-err" min="0" value="0" /></div>
+          <div><label for="b-fc">野選</label><input type="number" id="b-fc" min="0" value="0" /></div>
+          <div><label for="b-rbi">打点</label><input type="number" id="b-rbi" min="0" value="0" /></div>
+          <div><label for="b-r">得点</label><input type="number" id="b-r" min="0" value="0" /></div>
+          <div><label for="b-sb">盗塁</label><input type="number" id="b-sb" min="0" value="0" /></div>
+        </div>
+
+        <div id="bulk-calc-preview" class="warn-box"></div>
+        <button class="btn btn-primary w-full" style="margin-top:12px;" id="btn-save-bulk">
+          過年度成績を一括登録する
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 成績タブ -->
+    <section id="tab-stats" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-title">絞り込み条件</div>
+        <div class="filter-row" id="stats-year-chips"></div>
+        <div class="filter-row" id="stats-role-chips"></div>
+        <div class="filter-row" id="stats-team-chips"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">打撃成績サマリー</div>
+        <div class="kpi-grid" id="stats-kpis"></div>
+        <div id="stats-hr-detail" style="margin-top:10px; font-size:13px; color:var(--muted);"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">主所属 vs 助っ人 比較</div>
+        <div class="table-wrap"><table id="tbl-role"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">年度別成績一覧</div>
+        <div class="table-wrap"><table id="tbl-year"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">所属チーム別成績一覧</div>
+        <div class="table-wrap"><table id="tbl-team"></table></div>
+      </div>
+    </section>
+
+    <!-- 4. 履歴タブ -->
+    <section id="tab-history" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-title">記録履歴の絞り込み</div>
+        <div class="filter-row" id="hist-year-chips"></div>
+        <div class="filter-row" id="hist-role-chips"></div>
+      </div>
+      <div id="history-list"></div>
+    </section>
+
+    <!-- 5. 所属タブ（年度別主所属チーム） -->
+    <section id="tab-affil" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-title">年度別の主所属チーム設定</div>
+        <p class="pa-sub" style="margin:0 0 12px;">
+          年度ごとの主所属チームを登録すると、試合の「自チーム」がそれ以外の場合に自動で<strong>助っ人成績</strong>として集計されます。
+        </p>
+        <div class="grid-2">
+          <div>
+            <label for="affil-year">年度（西暦）</label>
+            <input type="number" id="affil-year" min="1990" max="2099" value="2026" />
+          </div>
+          <div>
+            <label for="affil-team">主所属チーム名</label>
+            <input type="text" id="affil-team" list="team-datalist" placeholder="例: 鹿児島サンダース" />
+          </div>
+        </div>
+        <button class="btn btn-primary w-full" style="margin-top:12px;" id="btn-save-affil">
+          主所属チームを保存
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">登録済みの年度別主所属</div>
+        <div id="affil-list"></div>
+      </div>
+    </section>
+
+    <!-- 6. 管理タブ -->
+    <section id="tab-manage" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-title">保存状況・バージョン</div>
+        <div id="manage-summary" class="pa-sub"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">バックアップ・出力</div>
+        <div class="grid-2">
+          <button class="btn btn-primary" id="btn-export-json">JSONバックアップ</button>
+          <button class="btn btn-outline" id="btn-export-csv">CSV出力（Excel対応）</button>
+        </div>
+        <div style="margin-top:10px;">
+          <label for="import-json-file">JSONバックアップから復元</label>
+          <input type="file" id="import-json-file" accept=".json,application/json" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">他の人に共有する（各自の個人利用）</div>
+        <p class="pa-sub" style="margin:0 0 10px;">
+          このアプリは端末ごとのブラウザに保存されるため、公開URLを共有するだけで相手も自分の個人成績アプリとして使えます。保存キーは固定しているため、更新後も相手の成績は維持されます。
+        </p>
+        <button class="btn btn-outline w-full" id="btn-copy-url">現在のページURLをコピー</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">初期化</div>
+        <button class="btn btn-danger w-full" id="btn-clear-all">全データを削除する</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="input"><span class="nav-icon">✏️</span>入力</button>
+    <button class="nav-btn" data-tab="bulk"><span class="nav-icon">📥</span>一括</button>
+    <button class="nav-btn" data-tab="stats"><span class="nav-icon">📊</span>成績</button>
+    <button class="nav-btn" data-tab="history"><span class="nav-icon">📜</span>履歴</button>
+    <button class="nav-btn" data-tab="affil"><span class="nav-icon">🏟️</span>所属</button>
+    <button class="nav-btn" data-tab="manage"><span class="nav-icon">⚙️</span>管理</button>
+  </nav>
+
+  <datalist id="team-datalist"></datalist>
+  <datalist id="opponent-datalist"></datalist>
+
+  <!-- 詳細モーダル -->
+  <div class="modal-backdrop" id="detail-modal">
+    <div class="modal">
+      <div class="card-title">
+        <span id="modal-title">記録詳細</span>
+        <button class="btn btn-outline btn-sm" id="btn-close-modal">閉じる</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 確認モーダル -->
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal">
+      <div class="card-title"><span>確認</span></div>
+      <p id="confirm-message" style="margin:0 0 14px; font-size:14px;"></p>
+      <div class="grid-2">
+        <button class="btn btn-outline" id="btn-confirm-cancel">キャンセル</button>
+        <button class="btn btn-danger" id="btn-confirm-ok">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const APP_VERSION = 'v1.0.0';
+    const STORAGE_KEY = 'sb_batting_tracker_stable';
+    const LEGACY_KEYS = ['sb_batting_tracker_v3'];
+
+    const RESULT_DEFS = [
+      { id: '1B', label: '単打', ab: 1, h: 1, tb: 1 },
+      { id: '2B', label: '二塁打', ab: 1, h: 1, tb: 2 },
+      { id: '3B', label: '三塁打', ab: 1, h: 1, tb: 3 },
+      { id: 'HR_FENCE', label: '柵越', ab: 1, h: 1, tb: 4, hr: true },
+      { id: 'HR_IP', label: '走本', ab: 1, h: 1, tb: 4, hr: true },
+      { id: 'BB', label: '四球', ab: 0, h: 0, tb: 0, bb: 1 },
+      { id: 'HBP', label: '死球', ab: 0, h: 0, tb: 0, hbp: 1 },
+      { id: 'SO', label: '三振', ab: 1, h: 0, tb: 0, so: 1 },
+      { id: 'SH', label: '犠打', ab: 0, h: 0, tb: 0, sh: 1 },
+      { id: 'SF', label: '犠飛', ab: 0, h: 0, tb: 0, sf: 1 },
+      { id: 'ERR', label: '失策出塁', ab: 1, h: 0, tb: 0, err: 1 },
+      { id: 'FC', label: '野選', ab: 1, h: 0, tb: 0, fc: 1 },
+      { id: 'OUT', label: '凡打', ab: 1, h: 0, tb: 0 }
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function openConfirm(msg, onOk) {
+      const backdrop = document.getElementById('confirm-modal');
+      document.getElementById('confirm-message').textContent = msg;
+      backdrop.classList.add('open');
+      const okBtn = document.getElementById('btn-confirm-ok');
+      const cancelBtn = document.getElementById('btn-confirm-cancel');
+      const cleanup = () => {
+        backdrop.classList.remove('open');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      okBtn.onclick = () => { cleanup(); onOk(); };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function normalizeState(parsed) {
+      const src = parsed && typeof parsed === 'object' ? parsed : {};
+      const records = Array.isArray(src.records) ? src.records.map(r => {
+        if (r && r.type === 'bulk') {
+          const t = r.totals && typeof r.totals === 'object' ? r.totals : {};
+          return {
+            id: String(r.id || Date.now() + Math.random()),
+            type: 'bulk',
+            year: Number(r.year) || new Date().getFullYear(),
+            date: r.date || `${Number(r.year) || new Date().getFullYear()}-12-31`,
+            myTeam: String(r.myTeam || ''),
+            memo: String(r.memo || ''),
+            totals: {
+              ab: Number(t.ab || 0), b1: Number(t.b1 || 0), b2: Number(t.b2 || 0), b3: Number(t.b3 || 0),
+              hrFence: Number(t.hrFence || 0), hrInside: Number(t.hrInside || 0),
+              bb: Number(t.bb || 0), hbp: Number(t.hbp || 0), so: Number(t.so || 0),
+              sh: Number(t.sh || 0), sf: Number(t.sf || 0), err: Number(t.err || 0), fc: Number(t.fc || 0),
+              rbi: Number(t.rbi || 0), r: Number(t.r || 0), sb: Number(t.sb || 0)
+            }
+          };
+        }
+        return {
+          id: String((r && r.id) || Date.now() + Math.random()),
+          type: 'game',
+          date: (r && r.date) || new Date().toISOString().slice(0, 10),
+          myTeam: String((r && r.myTeam) || ''),
+          opponent: String((r && r.opponent) || ''),
+          venue: String((r && r.venue) || ''),
+          plateAppearances: Array.isArray(r && r.plateAppearances) ? r.plateAppearances.map(pa => ({
+            id: String((pa && pa.id) || Date.now() + Math.random()),
+            result: (pa && pa.result) || 'OUT',
+            rbi: Number((pa && pa.rbi) || 0),
+            sb: Number((pa && pa.sb) || 0),
+            run: Number((pa && pa.run) || 0),
+            memo: String((pa && pa.memo) || '')
+          })) : []
+        };
+      }) : [];
+
+      const primaryTeams = {};
+      if (src.primaryTeams && typeof src.primaryTeams === 'object') {
+        for (const [k, v] of Object.entries(src.primaryTeams)) {
+          if (v) primaryTeams[String(k)] = String(v);
+        }
+      }
+      return { records, primaryTeams };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+        for (const key of LEGACY_KEYS) {
+          const legacyRaw = localStorage.getItem(key);
+          if (legacyRaw) {
+            const normalized = normalizeState(JSON.parse(legacyRaw));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            return normalized;
+          }
+        }
+      } catch (_) {}
+      return { records: [], primaryTeams: {} };
+    }
+
+    let state = loadState();
+    let draftPAs = [];
+    let selectedResult = '1B';
+    let statsFilter = { year: 'ALL', role: 'ALL', team: 'ALL' };
+    let histFilter = { year: 'ALL', role: 'ALL' };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      refreshDatalists();
+    }
+
+    function getYearFromRecord(rec) {
+      if (rec.type === 'bulk') return String(rec.year);
+      return String((rec.date || '').slice(0, 4) || new Date().getFullYear());
+    }
+
+    function classifyRole(rec) {
+      const year = getYearFromRecord(rec);
+      const primary = (state.primaryTeams[year] || '').trim();
+      const team = (rec.myTeam || '').trim();
+      if (!primary || !team) return 'NONE';
+      return primary === team ? 'MAIN' : 'GUEST';
+    }
+
+    function roleBadge(role) {
+      if (role === 'MAIN') return '<span class="badge badge-main">主所属</span>';
+      if (role === 'GUEST') return '<span class="badge badge-guest">助っ人</span>';
+      return '<span class="badge badge-none">未分類</span>';
+    }
+
+    function emptyMetrics() {
+      return {
+        games: 0, pa: 0, ab: 0, h: 0, b1: 0, b2: 0, b3: 0,
+        hr: 0, hrFence: 0, hrInside: 0, bb: 0, hbp: 0, so: 0,
+        sh: 0, sf: 0, err: 0, fc: 0, tb: 0, rbi: 0, r: 0, sb: 0
+      };
+    }
+
+    function accumulateRecord(m, rec) {
+      m.games += 1;
+      if (rec.type === 'bulk') {
+        const d = rec.totals;
+        const hrFence = Number(d.hrFence || 0);
+        const hrInside = Number(d.hrInside || 0);
+        const hr = hrFence + hrInside;
+        const b1 = Number(d.b1 || 0);
+        const b2 = Number(d.b2 || 0);
+        const b3 = Number(d.b3 || 0);
+        const h = b1 + b2 + b3 + hr;
+        const ab = Number(d.ab || 0);
+        const bb = Number(d.bb || 0);
+        const hbp = Number(d.hbp || 0);
+        const so = Number(d.so || 0);
+        const sh = Number(d.sh || 0);
+        const sf = Number(d.sf || 0);
+        const err = Number(d.err || 0);
+        const fc = Number(d.fc || 0);
+        m.pa += ab + bb + hbp + sh + sf;
+        m.ab += ab; m.h += h; m.b1 += b1; m.b2 += b2; m.b3 += b3;
+        m.hr += hr; m.hrFence += hrFence; m.hrInside += hrInside;
+        m.bb += bb; m.hbp += hbp; m.so += so; m.sh += sh; m.sf += sf;
+        m.err += err; m.fc += fc;
+        m.tb += b1 * 1 + b2 * 2 + b3 * 3 + hr * 4;
+        m.rbi += Number(d.rbi || 0); m.r += Number(d.r || 0); m.sb += Number(d.sb || 0);
+        return;
+      }
+
+      for (const pa of (rec.plateAppearances || [])) {
+        const def = RESULT_DEFS.find(x => x.id === pa.result) || RESULT_DEFS[RESULT_DEFS.length - 1];
+        m.pa += 1;
+        m.ab += def.ab || 0;
+        m.h += def.h || 0;
+        if (pa.result === '1B') m.b1 += 1;
+        if (pa.result === '2B') m.b2 += 1;
+        if (pa.result === '3B') m.b3 += 1;
+        if (pa.result === 'HR_FENCE') { m.hr += 1; m.hrFence += 1; }
+        if (pa.result === 'HR_IP') { m.hr += 1; m.hrInside += 1; }
+        m.bb += def.bb || 0; m.hbp += def.hbp || 0; m.so += def.so || 0;
+        m.sh += def.sh || 0; m.sf += def.sf || 0; m.err += def.err || 0; m.fc += def.fc || 0;
+        m.tb += def.tb || 0;
+        m.rbi += Number(pa.rbi || 0); m.r += Number(pa.run || 0); m.sb += Number(pa.sb || 0);
+      }
+    }
+
+    function fmtRate(num, den) {
+      if (!den) return '.000';
+      const v = (num / den).toFixed(3);
+      return v.startsWith('0.') ? v.slice(1) : v;
+    }
+
+    function fmtOps(m) {
+      const obpDen = m.ab + m.bb + m.hbp + m.sf;
+      const obp = obpDen ? (m.h + m.bb + m.hbp) / obpDen : 0;
+      const slg = m.ab ? m.tb / m.ab : 0;
+      return (obp + slg).toFixed(3);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function refreshDatalists() {
+      const teams = new Set(Object.values(state.primaryTeams).filter(Boolean));
+      const opps = new Set();
+      for (const r of state.records) {
+        if (r.myTeam) teams.add(r.myTeam);
+        if (r.opponent) opps.add(r.opponent);
+      }
+      document.getElementById('team-datalist').innerHTML = [...teams].map(t => `<option value="${esc(t)}">`).join('');
+      document.getElementById('opponent-datalist').innerHTML = [...opps].map(t => `<option value="${esc(t)}">`).join('');
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+        if (tab === 'stats') renderStats();
+        if (tab === 'history') renderHistory();
+        if (tab === 'affil') renderAffil();
+        if (tab === 'manage') renderManage();
+        if (tab === 'input') updateInputRolePreview();
+      });
+    });
+
+    function initInputTab() {
+      document.getElementById('game-date').value = new Date().toISOString().slice(0, 10);
+      applyPrimaryTeamForDate();
+
+      const wrap = document.getElementById('result-buttons');
+      wrap.innerHTML = RESULT_DEFS.map(d => `
+        <button type="button" class="res-btn ${d.hr ? 'hr' : ''} ${d.id === selectedResult ? 'active' : ''}" data-res="${d.id}">
+          ${d.label}
+        </button>
+      `).join('');
+      wrap.querySelectorAll('.res-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          selectedResult = b.dataset.res;
+          wrap.querySelectorAll('.res-btn').forEach(x => x.classList.toggle('active', x === b));
+        });
+      });
+
+      document.getElementById('game-date').addEventListener('change', () => {
+        applyPrimaryTeamForDate();
+        updateInputRolePreview();
+      });
+      document.getElementById('game-my-team').addEventListener('input', updateInputRolePreview);
+
+      document.getElementById('btn-add-pa').addEventListener('click', () => {
+        draftPAs.push({
+          id: String(Date.now() + Math.random()),
+          result: selectedResult,
+          rbi: Math.max(0, Number(document.getElementById('pa-rbi').value || 0)),
+          sb: Math.max(0, Number(document.getElementById('pa-sb').value || 0)),
+          run: Number(document.getElementById('pa-run').value || 0),
+          memo: document.getElementById('pa-memo').value.trim()
+        });
+        document.getElementById('pa-rbi').value = 0;
+        document.getElementById('pa-sb').value = 0;
+        document.getElementById('pa-run').value = 0;
+        document.getElementById('pa-memo').value = '';
+        renderDraftPAs();
+        showToast('打席を追加しました');
+      });
+
+      document.getElementById('btn-save-game').addEventListener('click', () => {
+        if (!draftPAs.length) {
+          showToast('打席を1つ以上追加してください');
+          return;
+        }
+        state.records.unshift({
+          id: String(Date.now()),
+          type: 'game',
+          date: document.getElementById('game-date').value || new Date().toISOString().slice(0, 10),
+          myTeam: document.getElementById('game-my-team').value.trim(),
+          opponent: document.getElementById('game-opponent').value.trim(),
+          venue: document.getElementById('game-venue').value.trim(),
+          plateAppearances: draftPAs.slice()
+        });
+        saveState();
+        draftPAs = [];
+        document.getElementById('game-opponent').value = '';
+        document.getElementById('game-venue').value = '';
+        renderDraftPAs();
+        showToast('試合記録を保存しました');
+      });
+
+      renderDraftPAs();
+      updateInputRolePreview();
+    }
+
+    function applyPrimaryTeamForDate() {
+      const y = (document.getElementById('game-date').value || '').slice(0, 4);
+      const input = document.getElementById('game-my-team');
+      if (!input.value.trim() && y && state.primaryTeams[y]) input.value = state.primaryTeams[y];
+    }
+
+    function updateInputRolePreview() {
+      const y = (document.getElementById('game-date').value || '').slice(0, 4);
+      const team = document.getElementById('game-my-team').value.trim();
+      const primary = (state.primaryTeams[y] || '').trim();
+      const el = document.getElementById('input-role-preview');
+      if (!primary || !team) {
+        el.innerHTML = '<span class="badge badge-none">未分類</span> <span class="pa-sub">「所属」タブで年度別主所属を設定すると自動判定されます</span>';
+      } else if (primary === team) {
+        el.innerHTML = `<span class="badge badge-main">主所属</span> <span class="pa-sub">${y}年の主所属チームと一致</span>`;
+      } else {
+        el.innerHTML = `<span class="badge badge-guest">助っ人</span> <span class="pa-sub">${y}年の主所属（${esc(primary)}）以外として集計</span>`;
+      }
+    }
+
+    function renderDraftPAs() {
+      document.getElementById('pa-heading').textContent = `第${draftPAs.length + 1}打席を入力`;
+      document.getElementById('draft-count-badge').textContent = `登録済: ${draftPAs.length}打席`;
+      document.getElementById('btn-save-game').textContent = `この試合を保存（${draftPAs.length}打席）`;
+      const list = document.getElementById('draft-pa-list');
+      if (!draftPAs.length) {
+        list.innerHTML = '<p class="pa-sub">まだ打席が追加されていません。</p>';
+        return;
+      }
+      list.innerHTML = draftPAs.map((pa, idx) => {
+        const def = RESULT_DEFS.find(x => x.id === pa.result);
+        const extras = [pa.rbi ? `${pa.rbi}打点` : '', pa.sb ? `${pa.sb}盗塁` : '', pa.run ? '得点' : '', pa.memo || ''].filter(Boolean).join(' / ');
+        return `
+          <div class="pa-item">
+            <div>
+              <div class="pa-main">${idx + 1}打席：${def ? def.label : pa.result}</div>
+              <div class="pa-sub">${esc(extras || '補足なし')}</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="removeDraftPA('${pa.id}')">削除</button>
+          </div>
+        `;
+      }).join('');
+    }
+    window.removeDraftPA = (id) => {
+      draftPAs = draftPAs.filter(x => x.id !== id);
+      renderDraftPAs();
+    };
+
+    function initBulkTab() {
+      const ids = ['b-ab','b-1b','b-2b','b-3b','b-hr-fence','b-hr-ip','b-bb','b-hbp','b-so','b-sh','b-sf','b-err','b-fc','b-rbi','b-r','b-sb'];
+      const updatePreview = () => {
+        const ab = Number(document.getElementById('b-ab').value || 0);
+        const b1 = Number(document.getElementById('b-1b').value || 0);
+        const b2 = Number(document.getElementById('b-2b').value || 0);
+        const b3 = Number(document.getElementById('b-3b').value || 0);
+        const hrF = Number(document.getElementById('b-hr-fence').value || 0);
+        const hrI = Number(document.getElementById('b-hr-ip').value || 0);
+        const err = Number(document.getElementById('b-err').value || 0);
+        const fc = Number(document.getElementById('b-fc').value || 0);
+        const so = Number(document.getElementById('b-so').value || 0);
+        const hits = b1 + b2 + b3 + hrF + hrI;
+        const outRem = ab - (hits + err + fc + so);
+        const el = document.getElementById('bulk-calc-preview');
+        el.innerHTML = `安打合計: <strong>${hits}</strong>本（柵越 ${hrF} / 走本 ${hrI}）／打率目安: <strong>${fmtRate(hits, ab)}</strong>／打数内訳残（凡打目安）: <strong>${outRem}</strong>` +
+          (outRem < 0 ? '<br><span style="color:var(--danger);font-weight:700;">※ 安打＋失策＋野選＋三振が打数を超えています。</span>' : '');
+      };
+      ids.forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
+      updatePreview();
+
+      document.getElementById('btn-save-bulk').addEventListener('click', () => {
+        const year = Number(document.getElementById('bulk-year').value);
+        if (!year || year < 1900 || year > 2100) {
+          showToast('有効な年度を入力してください');
+          return;
+        }
+        state.records.unshift({
+          id: String(Date.now()),
+          type: 'bulk',
+          year,
+          date: `${year}-12-31`,
+          myTeam: document.getElementById('bulk-team').value.trim(),
+          memo: document.getElementById('bulk-memo').value.trim() || `${year}年度 一括登録`,
+          totals: {
+            ab: Number(document.getElementById('b-ab').value || 0),
+            b1: Number(document.getElementById('b-1b').value || 0),
+            b2: Number(document.getElementById('b-2b').value || 0),
+            b3: Number(document.getElementById('b-3b').value || 0),
+            hrFence: Number(document.getElementById('b-hr-fence').value || 0),
+            hrInside: Number(document.getElementById('b-hr-ip').value || 0),
+            bb: Number(document.getElementById('b-bb').value || 0),
+            hbp: Number(document.getElementById('b-hbp').value || 0),
+            so: Number(document.getElementById('b-so').value || 0),
+            sh: Number(document.getElementById('b-sh').value || 0),
+            sf: Number(document.getElementById('b-sf').value || 0),
+            err: Number(document.getElementById('b-err').value || 0),
+            fc: Number(document.getElementById('b-fc').value || 0),
+            rbi: Number(document.getElementById('b-rbi').value || 0),
+            r: Number(document.getElementById('b-r').value || 0),
+            sb: Number(document.getElementById('b-sb').value || 0)
+          }
+        });
+        saveState();
+        showToast(`${year}年度を一括登録しました`);
+      });
+    }
+
+    function renderStats() {
+      const years = [...new Set(state.records.map(getYearFromRecord))].sort((a, b) => b.localeCompare(a));
+      const teams = [...new Set(state.records.map(r => (r.myTeam || '').trim()).filter(Boolean))];
+      if (statsFilter.year !== 'ALL' && !years.includes(statsFilter.year)) statsFilter.year = 'ALL';
+      if (statsFilter.team !== 'ALL' && !teams.includes(statsFilter.team)) statsFilter.team = 'ALL';
+
+      renderChips('stats-year-chips', [['ALL', '通算'], ...years.map(y => [y, `${y}年`])], statsFilter.year, v => { statsFilter.year = v; renderStats(); });
+      renderChips('stats-role-chips', [['ALL', '全区分'], ['MAIN', '主所属'], ['GUEST', '助っ人'], ['NONE', '未分類']], statsFilter.role, v => { statsFilter.role = v; renderStats(); });
+      renderChips('stats-team-chips', [['ALL', '全チーム'], ...teams.map(t => [t, t])], statsFilter.team, v => { statsFilter.team = v; renderStats(); });
+
+      const filtered = state.records.filter(r => {
+        if (statsFilter.year !== 'ALL' && getYearFromRecord(r) !== statsFilter.year) return false;
+        if (statsFilter.role !== 'ALL' && classifyRole(r) !== statsFilter.role) return false;
+        if (statsFilter.team !== 'ALL' && (r.myTeam || '').trim() !== statsFilter.team) return false;
+        return true;
+      });
+
+      const m = emptyMetrics();
+      filtered.forEach(r => accumulateRecord(m, r));
+      const obp = fmtRate(m.h + m.bb + m.hbp, m.ab + m.bb + m.hbp + m.sf);
+      const slg = fmtRate(m.tb, m.ab);
+
+      document.getElementById('stats-kpis').innerHTML = `
+        <div class="kpi"><div class="k-label">打率</div><div class="k-val">${fmtRate(m.h, m.ab)}</div><div class="k-sub">${m.h}/${m.ab}</div></div>
+        <div class="kpi"><div class="k-label">出塁率</div><div class="k-val">${obp}</div><div class="k-sub">四死球 ${m.bb + m.hbp}</div></div>
+        <div class="kpi"><div class="k-label">長打率</div><div class="k-val">${slg}</div><div class="k-sub">塁打 ${m.tb}</div></div>
+        <div class="kpi"><div class="k-label">OPS</div><div class="k-val">${fmtOps(m)}</div><div class="k-sub">記録数 ${m.games}</div></div>
+        <div class="kpi"><div class="k-label">本塁打</div><div class="k-val">${m.hr}</div><div class="k-sub">柵${m.hrFence} / 走${m.hrInside}</div></div>
+        <div class="kpi"><div class="k-label">打点</div><div class="k-val">${m.rbi}</div><div class="k-sub">得点 ${m.r}</div></div>
+        <div class="kpi"><div class="k-label">盗塁</div><div class="k-val">${m.sb}</div><div class="k-sub">打席 ${m.pa}</div></div>
+        <div class="kpi"><div class="k-label">三振</div><div class="k-val">${m.so}</div><div class="k-sub">犠打 ${m.sh} / 犠飛 ${m.sf}</div></div>
+      `;
+      document.getElementById('stats-hr-detail').textContent = `本塁打内訳：柵越 ${m.hrFence}本 ／ 走本 ${m.hrInside}本`;
+
+      renderGroupTable('tbl-role', '区分', [['MAIN','主所属'],['GUEST','助っ人'],['NONE','未分類']], r => classifyRole(r));
+      renderGroupTable('tbl-year', '年度', years.map(y => [y, `${y}年`]), r => getYearFromRecord(r));
+      renderGroupTable('tbl-team', 'チーム', teams.map(t => [t, t]), r => (r.myTeam || '').trim() || '未入力');
+    }
+
+    function renderGroupTable(tableId, labelHead, groups, keyFn) {
+      const rows = groups.map(([key, label]) => {
+        const m = emptyMetrics();
+        state.records.filter(r => keyFn(r) === key).forEach(r => accumulateRecord(m, r));
+        return { label, m };
+      }).filter(x => x.m.games > 0);
+
+      const tbl = document.getElementById(tableId);
+      if (!rows.length) {
+        tbl.innerHTML = '<tr><td style="text-align:left;color:var(--muted);">データなし</td></tr>';
+        return;
+      }
+      tbl.innerHTML = `
+        <thead><tr><th>${labelHead}</th><th>件数</th><th>打数</th><th>安打</th><th>打率</th><th>本塁打(柵/走)</th><th>打点</th><th>OPS</th></tr></thead>
+        <tbody>${rows.map(({ label, m }) => `
+          <tr>
+            <td>${esc(label)}</td><td>${m.games}</td><td>${m.ab}</td><td>${m.h}</td>
+            <td>${fmtRate(m.h, m.ab)}</td><td>${m.hr}(${m.hrFence}/${m.hrInside})</td>
+            <td>${m.rbi}</td><td>${fmtOps(m)}</td>
+          </tr>
+        `).join('')}</tbody>
+      `;
+    }
+
+    function renderChips(containerId, items, activeVal, onSelect) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map(([val, text]) => `<button class="chip ${val === activeVal ? 'active' : ''}" data-val="${esc(val)}">${esc(text)}</button>`).join('');
+      el.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => onSelect(c.dataset.val)));
+    }
+
+    function renderHistory() {
+      const years = [...new Set(state.records.map(getYearFromRecord))].sort((a, b) => b.localeCompare(a));
+      renderChips('hist-year-chips', [['ALL', '全年度'], ...years.map(y => [y, `${y}年`])], histFilter.year, v => { histFilter.year = v; renderHistory(); });
+      renderChips('hist-role-chips', [['ALL', '全区分'], ['MAIN', '主所属'], ['GUEST', '助っ人'], ['NONE', '未分類']], histFilter.role, v => { histFilter.role = v; renderHistory(); });
+
+      const list = state.records.filter(r => {
+        if (histFilter.year !== 'ALL' && getYearFromRecord(r) !== histFilter.year) return false;
+        if (histFilter.role !== 'ALL' && classifyRole(r) !== histFilter.role) return false;
+        return true;
+      });
+
+      const container = document.getElementById('history-list');
+      if (!list.length) {
+        container.innerHTML = '<div class="card"><p class="pa-sub">該当する記録がありません。</p></div>';
+        return;
+      }
+
+      container.innerHTML = list.map(r => {
+        const m = emptyMetrics();
+        accumulateRecord(m, r);
+        const role = classifyRole(r);
+        const isBulk = r.type === 'bulk';
+        const title = isBulk ? `${r.year}年度 一括登録（${r.memo || ''}）` : `${r.date}｜${r.myTeam || '自チーム未入力'} vs ${r.opponent || '対戦相手未入力'}`;
+        return `
+          <div class="card">
+            <div class="card-title">
+              <span>${esc(title)}</span>
+              <span>${isBulk ? '<span class="badge badge-bulk">一括</span> ' : ''}${roleBadge(role)}</span>
+            </div>
+            <div class="pa-sub">${m.h}安打 / ${m.ab}打数（打率 ${fmtRate(m.h, m.ab)}）・本塁打 ${m.hr}（柵${m.hrFence}/走${m.hrInside}）・打点 ${m.rbi}・OPS ${fmtOps(m)}</div>
+            <div style="margin-top:10px; display:flex; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="openDetail('${r.id}')">詳細</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}')">削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.deleteRecord = (id) => {
+      openConfirm('この記録を削除しますか？', () => {
+        state.records = state.records.filter(r => r.id !== id);
+        saveState();
+        renderHistory();
+        showToast('記録を削除しました');
+      });
+    };
+
+    window.openDetail = (id) => {
+      const r = state.records.find(x => x.id === id);
+      if (!r) return;
+      const m = emptyMetrics();
+      accumulateRecord(m, r);
+      document.getElementById('modal-title').textContent = r.type === 'bulk' ? `${r.year}年度 一括記録` : `${r.date} 試合詳細`;
+      let body = `<p class="pa-sub">自チーム: ${esc(r.myTeam || '未入力')} / ${roleBadge(classifyRole(r))}</p>`;
+      body += `<p class="pa-sub">打数 ${m.ab}・安打 ${m.h}・本塁打 ${m.hr}（柵越 ${m.hrFence} / 走本 ${m.hrInside}）・打点 ${m.rbi}・OPS ${fmtOps(m)}</p>`;
+      if (r.type === 'game') {
+        body += (r.plateAppearances || []).map((pa, i) => {
+          const def = RESULT_DEFS.find(x => x.id === pa.result);
+          return `
+            <div class="pa-item">
+              <div>
+                <strong>${i + 1}打席：${def ? def.label : pa.result}</strong>
+                <div class="pa-sub">打点 ${pa.rbi} / 盗塁 ${pa.sb} / 得点 ${pa.run} ${pa.memo ? '/ ' + esc(pa.memo) : ''}</div>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="deletePA('${r.id}','${pa.id}')">削除</button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        body += `<p class="pa-sub">メモ: ${esc(r.memo || '-')}</p>`;
+      }
+      document.getElementById('modal-body').innerHTML = body;
+      document.getElementById('detail-modal').classList.add('open');
+    };
+
+    window.deletePA = (recId, paId) => {
+      openConfirm('この1打席を削除しますか？', () => {
+        const rec = state.records.find(x => x.id === recId);
+        if (!rec || rec.type !== 'game') return;
+        rec.plateAppearances = (rec.plateAppearances || []).filter(p => p.id !== paId);
+        if (!rec.plateAppearances.length) {
+          state.records = state.records.filter(x => x.id !== recId);
+          document.getElementById('detail-modal').classList.remove('open');
+        } else {
+          window.openDetail(recId);
+        }
+        saveState();
+        renderHistory();
+        showToast('打席を削除しました');
+      });
+    };
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => {
+      document.getElementById('detail-modal').classList.remove('open');
+    });
+
+    function renderAffil() {
+      document.getElementById('btn-save-affil').onclick = () => {
+        const y = String(document.getElementById('affil-year').value || '').trim();
+        const team = document.getElementById('affil-team').value.trim();
+        if (!y) return;
+        if (team) state.primaryTeams[y] = team;
+        else delete state.primaryTeams[y];
+        saveState();
+        renderAffil();
+        showToast('主所属チームを更新しました');
+      };
+      const entries = Object.entries(state.primaryTeams).sort((a, b) => b[0].localeCompare(a[0]));
+      const list = document.getElementById('affil-list');
+      if (!entries.length) {
+        list.innerHTML = '<p class="pa-sub">まだ主所属チームが登録されていません。</p>';
+        return;
+      }
+      list.innerHTML = entries.map(([y, team]) => `
+        <div class="pa-item">
+          <div><strong>${esc(y)}年度</strong>：${esc(team)}</div>
+          <button class="btn btn-danger btn-sm" onclick="removeAffil('${esc(y)}')">削除</button>
+        </div>
+      `).join('');
+    }
+    window.removeAffil = (y) => {
+      delete state.primaryTeams[y];
+      saveState();
+      renderAffil();
+      showToast('削除しました');
+    };
+
+    function renderManage() {
+      const bulkCount = state.records.filter(r => r.type === 'bulk').length;
+      const gameCount = state.records.filter(r => r.type !== 'bulk').length;
+      document.getElementById('manage-summary').textContent =
+        `バージョン: ${APP_VERSION} ／ 保存済み: ${state.records.length}件（試合 ${gameCount} / 一括 ${bulkCount}）／ 年度別主所属設定: ${Object.keys(state.primaryTeams).length}件`;
+    }
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ version: APP_VERSION, ...state }, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `softball_batting_backup_${new Date().toISOString().slice(0,10)}.json`);
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const header = ['種別','年度','日付','区分','自チーム','対戦相手','打数','安打','単打','二塁打','三塁打','柵越','走本','四球','死球','三振','犠打','犠飛','打点','得点','盗塁','メモ'];
+      const rows = state.records.map(r => {
+        const m = emptyMetrics();
+        accumulateRecord(m, r);
+        const roleLabel = classifyRole(r) === 'MAIN' ? '主所属' : classifyRole(r) === 'GUEST' ? '助っ人' : '未分類';
+        return [
+          r.type === 'bulk' ? '一括' : '試合', getYearFromRecord(r), r.date || '', roleLabel,
+          r.myTeam || '', r.opponent || '', m.ab, m.h, m.b1, m.b2, m.b3, m.hrFence, m.hrInside,
+          m.bb, m.hbp, m.so, m.sh, m.sf, m.rbi, m.r, m.sb, r.memo || r.venue || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const blob = new Blob(['\uFEFF' + [header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `softball_batting_${new Date().toISOString().slice(0,10)}.csv`);
+    });
+
+    document.getElementById('import-json-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        state = normalizeState(parsed);
+        saveState();
+        renderManage();
+        showToast('JSONバックアップから復元しました');
+      } catch (err) {
+        showToast('復元に失敗しました');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-copy-url').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        showToast('URLをコピーしました');
+      } catch (_) {
+        showToast('アドレスバーからURLをコピーしてください');
+      }
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      openConfirm('保存されている全成績と主所属設定を削除しますか？', () => {
+        state = { records: [], primaryTeams: {} };
+        saveState();
+        renderManage();
+        showToast('全データを削除しました');
+      });
+    });
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('header-version').textContent = APP_VERSION;
+    refreshDatalists();
+    initInputTab();
+    initBulkTab();
+  </script>
+</body>
+</html>
