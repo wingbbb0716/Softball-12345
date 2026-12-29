@@ -337,7 +337,7 @@
       <h1>🥎 ソフトボール個人打撃成績トラッカー</h1>
       <p>端末内自動保存・年度別主所属／助っ人判定・一括登録対応</p>
     </div>
-    <span class="ver-pill" id="header-version">v1.0.0</span>
+    <span class="ver-pill" id="header-version">v1.0.1</span>
   </header>
 
   <main>
@@ -597,7 +597,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = 'v1.0.0';
+    const APP_VERSION = 'v1.0.1';
     const STORAGE_KEY = 'sb_batting_tracker_stable';
     const LEGACY_KEYS = ['sb_batting_tracker_v3'];
 
@@ -616,6 +616,8 @@
       { id: 'FC', label: '野選', ab: 1, h: 0, tb: 0, fc: 1 },
       { id: 'OUT', label: '凡打', ab: 1, h: 0, tb: 0 }
     ];
+
+    const BULK_STAT_IDS = ['b-ab','b-1b','b-2b','b-3b','b-hr-fence','b-hr-ip','b-bb','b-hbp','b-so','b-sh','b-sf','b-err','b-fc','b-rbi','b-r','b-sb'];
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -829,9 +831,16 @@
       });
     });
 
+    function clearPAInputs() {
+      document.getElementById('pa-rbi').value = 0;
+      document.getElementById('pa-sb').value = 0;
+      document.getElementById('pa-run').value = 0;
+      document.getElementById('pa-memo').value = '';
+    }
+
     function initInputTab() {
       document.getElementById('game-date').value = new Date().toISOString().slice(0, 10);
-      applyPrimaryTeamForDate();
+      applyPrimaryTeamForDate(true);
 
       const wrap = document.getElementById('result-buttons');
       wrap.innerHTML = RESULT_DEFS.map(d => `
@@ -847,7 +856,7 @@
       });
 
       document.getElementById('game-date').addEventListener('change', () => {
-        applyPrimaryTeamForDate();
+        applyPrimaryTeamForDate(false);
         updateInputRolePreview();
       });
       document.getElementById('game-my-team').addEventListener('input', updateInputRolePreview);
@@ -861,10 +870,7 @@
           run: Number(document.getElementById('pa-run').value || 0),
           memo: document.getElementById('pa-memo').value.trim()
         });
-        document.getElementById('pa-rbi').value = 0;
-        document.getElementById('pa-sb').value = 0;
-        document.getElementById('pa-run').value = 0;
-        document.getElementById('pa-memo').value = '';
+        clearPAInputs();
         renderDraftPAs();
         showToast('打席を追加しました');
       });
@@ -887,18 +893,23 @@
         draftPAs = [];
         document.getElementById('game-opponent').value = '';
         document.getElementById('game-venue').value = '';
+        clearPAInputs();
+        applyPrimaryTeamForDate(true);
         renderDraftPAs();
-        showToast('試合記録を保存しました');
+        updateInputRolePreview();
+        showToast('試合記録を保存し、入力欄をクリアしました');
       });
 
       renderDraftPAs();
       updateInputRolePreview();
     }
 
-    function applyPrimaryTeamForDate() {
+    function applyPrimaryTeamForDate(force) {
       const y = (document.getElementById('game-date').value || '').slice(0, 4);
       const input = document.getElementById('game-my-team');
-      if (!input.value.trim() && y && state.primaryTeams[y]) input.value = state.primaryTeams[y];
+      if (force || !input.value.trim()) {
+        input.value = (y && state.primaryTeams[y]) ? state.primaryTeams[y] : '';
+      }
     }
 
     function updateInputRolePreview() {
@@ -943,8 +954,14 @@
       renderDraftPAs();
     };
 
+    function clearBulkInputs() {
+      BULK_STAT_IDS.forEach(id => {
+        document.getElementById(id).value = 0;
+      });
+      document.getElementById('bulk-memo').value = '';
+    }
+
     function initBulkTab() {
-      const ids = ['b-ab','b-1b','b-2b','b-3b','b-hr-fence','b-hr-ip','b-bb','b-hbp','b-so','b-sh','b-sf','b-err','b-fc','b-rbi','b-r','b-sb'];
       const updatePreview = () => {
         const ab = Number(document.getElementById('b-ab').value || 0);
         const b1 = Number(document.getElementById('b-1b').value || 0);
@@ -961,7 +978,7 @@
         el.innerHTML = `安打合計: <strong>${hits}</strong>本（柵越 ${hrF} / 走本 ${hrI}）／打率目安: <strong>${fmtRate(hits, ab)}</strong>／打数内訳残（凡打目安）: <strong>${outRem}</strong>` +
           (outRem < 0 ? '<br><span style="color:var(--danger);font-weight:700;">※ 安打＋失策＋野選＋三振が打数を超えています。</span>' : '');
       };
-      ids.forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
+      BULK_STAT_IDS.forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
       updatePreview();
 
       document.getElementById('btn-save-bulk').addEventListener('click', () => {
@@ -970,13 +987,14 @@
           showToast('有効な年度を入力してください');
           return;
         }
+        const memoInput = document.getElementById('bulk-memo').value.trim();
         state.records.unshift({
           id: String(Date.now()),
           type: 'bulk',
           year,
           date: `${year}-12-31`,
           myTeam: document.getElementById('bulk-team').value.trim(),
-          memo: document.getElementById('bulk-memo').value.trim() || `${year}年度 一括登録`,
+          memo: memoInput || `${year}年度 一括登録`,
           totals: {
             ab: Number(document.getElementById('b-ab').value || 0),
             b1: Number(document.getElementById('b-1b').value || 0),
@@ -997,7 +1015,9 @@
           }
         });
         saveState();
-        showToast(`${year}年度を一括登録しました`);
+        clearBulkInputs();
+        updatePreview();
+        showToast(`${year}年度を一括登録し、入力欄をクリアしました`);
       });
     }
 
